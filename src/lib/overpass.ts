@@ -1,4 +1,5 @@
-import type { RawSpot, SpotCategory } from '../types'
+import type { Building, NeighborhoodData, RawSpot, SpotCategory } from '../types'
+import { buildingFromFootprint } from './shade'
 import { lowercaseText } from './text'
 
 interface OverpassElement {
@@ -21,9 +22,9 @@ const ENDPOINTS = [
 ]
 
 const CACHE_TTL_MS = 20 * 60 * 1000
-const CACHE_PREFIX = 'bask-spots-'
+const CACHE_PREFIX = 'bask-neighborhood-'
 
-const inflight = new Map<string, Promise<RawSpot[]>>()
+const inflight = new Map<string, Promise<NeighborhoodData>>()
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms))
@@ -33,24 +34,31 @@ function cacheKey(lat: number, lng: number): string {
   return `${CACHE_PREFIX}${lat.toFixed(3)}:${lng.toFixed(3)}`
 }
 
-function readCache(key: string): RawSpot[] | null {
+function readCache(key: string): NeighborhoodData | null {
   try {
     const raw = sessionStorage.getItem(key)
     if (!raw) return null
-    const parsed = JSON.parse(raw) as { at: number; spots: RawSpot[] }
+    const parsed = JSON.parse(raw) as {
+      at: number
+      spots: RawSpot[]
+      buildings?: Building[]
+    }
     if (Date.now() - parsed.at > CACHE_TTL_MS) {
       sessionStorage.removeItem(key)
       return null
     }
-    return parsed.spots
+    return {
+      spots: parsed.spots,
+      buildings: parsed.buildings ?? [],
+    }
   } catch {
     return null
   }
 }
 
-function writeCache(key: string, spots: RawSpot[]): void {
+function writeCache(key: string, data: NeighborhoodData): void {
   try {
-    sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), spots }))
+    sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), ...data }))
   } catch {
     // ignore quota errors
   }
@@ -125,6 +133,15 @@ function elementToSpot(el: OverpassElement): RawSpot | null {
   }
 }
 
+function elementToBuilding(el: OverpassElement): Building | null {
+  const tags = el.tags ?? {}
+  if (!tags.building || tags.building === 'no') return null
+  if (!el.geometry || el.geometry.length < 3) return null
+
+  const footprint = el.geometry.map((g) => ({ lat: g.lat, lng: g.lon }))
+  return buildingFromFootprint(`${el.type}/${el.id}`, footprint, tags)
+}
+
 function buildQuery(lat: number, lng: number, radiusM: number): string {
   return `
 [out:json][timeout:25];
@@ -142,12 +159,13 @@ function buildQuery(lat: number, lng: number, radiusM: number): string {
   way["amenity"~"cafe|restaurant|bar"]["outdoor_seating"~"yes|seasonal"](around:${radiusM},${lat},${lng});
   node["amenity"~"cafe|restaurant|bar"]["terrace"="yes"](around:${radiusM},${lat},${lng});
   node["amenity"="biergarten"](around:${radiusM},${lat},${lng});
+  way["building"](around:${radiusM},${lat},${lng});
 );
 out body geom;
 `.trim()
 }
 
-async function requestOverpass(query: string): Promise<RawSpot[]> {
+async function requestOverpass(query: string): Promise<NeighborhoodData> {
   let lastError = 'overpass api error'
 
   for (const endpoint of ENDPOINTS) {
@@ -172,9 +190,14 @@ async function requestOverpass(query: string): Promise<RawSpot[]> {
       }
 
       const data = (await res.json()) as OverpassResponse
-      return data.elements
+      const spots = data.elements
         .map(elementToSpot)
         .filter((s): s is RawSpot => s !== null)
+      const buildings = data.elements
+        .map(elementToBuilding)
+        .filter((b): b is Building => b !== null)
+
+      return { spots, buildings }
     }
   }
 
@@ -185,7 +208,7 @@ async function fetchFromNetwork(
   lat: number,
   lng: number,
   radiusM: number,
-): Promise<RawSpot[]> {
+): Promise<NeighborhoodData> {
   const query = buildQuery(lat, lng, radiusM)
   return requestOverpass(query)
 }
@@ -195,7 +218,7 @@ export async function fetchNeighborhoodData(
   lng: number,
   radiusM = 1200,
   { force = false }: { force?: boolean } = {},
-): Promise<RawSpot[]> {
+): Promise<NeighborhoodData> {
   const key = cacheKey(lat, lng)
 
   if (!force) {
@@ -207,9 +230,9 @@ export async function fetchNeighborhoodData(
   if (pending && !force) return pending
 
   const request = fetchFromNetwork(lat, lng, radiusM)
-    .then((spots) => {
-      writeCache(key, spots)
-      return spots
+    .then((data) => {
+      writeCache(key, data)
+      return data
     })
     .finally(() => {
       inflight.delete(key)

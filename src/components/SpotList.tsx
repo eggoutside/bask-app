@@ -27,7 +27,7 @@ export function SpotList({ spots, selectedId, onSelect }: SpotListProps) {
         <SunIcon size={40} className="mx-auto text-bask-peach opacity-50" />
         <p className="mt-2 font-medium text-bask-earth">nothing sunny</p>
         <p className="mt-1 text-sm text-bask-muted">
-          sun might be too low. try again later.
+          spots may be in building shade, or the sun may be too low.
         </p>
       </div>
     )

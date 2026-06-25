@@ -29,6 +29,19 @@ export interface RawSpot {
   tags: Record<string, string>
 }
 
+export interface Building {
+  id: string
+  centroid: LatLng
+  footprint: LatLng[]
+  heightM: number
+  halfWidthM: number
+}
+
+export interface NeighborhoodData {
+  spots: RawSpot[]
+  buildings: Building[]
+}
+
 export interface SunnySpot extends RawSpot {
   distanceM: number
   sunScore: number

@@ -4,7 +4,7 @@ import { fetchNeighborhoodData } from '../lib/overpass'
 import { getCurrentLocation } from '../lib/geolocation'
 import { dedupeSpots, rankSpots } from '../lib/scoring'
 import { getSunInfo } from '../lib/sun'
-import type { BaskData, LatLng, RawSpot, SunnySpot } from '../types'
+import type { BaskData, Building, LatLng, RawSpot, SunnySpot } from '../types'
 
 interface UseBaskResult {
   location: LatLng | null
@@ -32,12 +32,13 @@ export function useBask(): UseBaskResult {
   const [error, setError] = useState<string | null>(null)
   const [selectedSpot, setSelectedSpot] = useState<SunnySpot | null>(null)
   const rawSpotsRef = useRef<RawSpot[]>([])
+  const buildingsRef = useRef<Building[]>([])
   const loadedAreaRef = useRef<LatLng | null>(null)
 
   const applySunAndRank = useCallback((loc: LatLng, rawSpots: RawSpot[]) => {
     const sun = getSunInfo(loc)
     const deduped = dedupeSpots(rawSpots)
-    const ranked = rankSpots(deduped, loc, sun)
+    const ranked = rankSpots(deduped, loc, sun, buildingsRef.current)
     setData({ spots: ranked, sun })
     setSelectedSpot(null)
   }, [])
@@ -57,10 +58,11 @@ export function useBask(): UseBaskResult {
           !sameArea(loc, loadedAreaRef.current)
 
         if (needsFetch) {
-          const rawSpots = await fetchNeighborhoodData(loc.lat, loc.lng, 1200, {
+          const neighborhood = await fetchNeighborhoodData(loc.lat, loc.lng, 1200, {
             force,
           })
-          rawSpotsRef.current = rawSpots
+          rawSpotsRef.current = neighborhood.spots
+          buildingsRef.current = neighborhood.buildings
           loadedAreaRef.current = loc
         }
 
@@ -123,6 +125,7 @@ export function useBask(): UseBaskResult {
     setSelectedSpot(null)
     setLoading(false)
     rawSpotsRef.current = []
+    buildingsRef.current = []
     loadedAreaRef.current = null
   }, [])
 
