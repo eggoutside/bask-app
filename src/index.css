@@ -1,0 +1,54 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --color-bask-cream: #fff6f1;
+  --color-bask-peach: #f5c9b0;
+  --color-bask-blush: #f8d4cc;
+  --color-bask-lemon: #f9ebbb;
+  --color-bask-apricot: #e8b898;
+  --color-bask-earth: #6b5348;
+  --color-bask-muted: #a89288;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: var(--color-bask-cream);
+}
+
+body {
+  font-family: var(--font-body);
+  color: var(--color-bask-earth);
+  -webkit-font-smoothing: antialiased;
+  text-transform: lowercase;
+}
+
+.leaflet-container {
+  font-family: var(--font-body);
+  border-radius: 1rem;
+  text-transform: lowercase;
+  height: 100%;
+  width: 100%;
+}
+
+.map-expanded .leaflet-container {
+  border-radius: 0;
+}
+
+.leaflet-control-attribution {
+  display: none !important;
+}
+
+.sun-ray-marker {
+  background: none !important;
+  border: none !important;
+}
