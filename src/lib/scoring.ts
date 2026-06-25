@@ -1,5 +1,6 @@
-import type { LatLng, RawSpot, SpotCategory, SunInfo } from '../types'
+import type { Building, LatLng, RawSpot, SpotCategory, SunInfo } from '../types'
 import { haversineM } from './geo'
+import { spotInSun } from './shade'
 import { sunIntensity } from './sun'
 
 const RELAX_WEIGHTS: Record<SpotCategory, number> = {
@@ -52,11 +53,11 @@ export function rankSpots(
   rawSpots: RawSpot[],
   userLocation: LatLng,
   sun: SunInfo,
+  buildings: Building[] = [],
 ): import('../types').SunnySpot[] {
-  const inSun = sun.isUp
-
   const scored = rawSpots.map((spot) => {
     const distanceM = haversineM(userLocation, spot)
+    const inSun = spotInSun(spot, buildings, sun)
     const sunScore = sunScoreForSpot(inSun, sun, distanceM)
     const relax = relaxScore(spot.category, spot.tags)
     const totalScore = inSun
