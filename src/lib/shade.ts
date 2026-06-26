@@ -1,5 +1,6 @@
 import * as turf from '@turf/turf'
 import type { Building, LatLng, SunInfo } from '../types'
+import { getSunInfo } from './sun'
 
 const DEFAULT_HEIGHT_M = 10
 const METERS_PER_LEVEL = 3
@@ -138,4 +139,26 @@ export function spotInSun(
   sun: SunInfo,
 ): boolean {
   return sun.isUp && !isSpotShadedByBuildings(spot, buildings, sun)
+}
+
+/** Minutes until a spot loses direct sun (building shade or sunset), sampled every 15 min. */
+export function minutesRemainingInSun(
+  spot: LatLng,
+  buildings: Building[],
+  date = new Date(),
+): number | null {
+  const sun = getSunInfo(spot, date)
+  if (!spotInSun(spot, buildings, sun)) return null
+
+  const maxMin = Math.ceil(sun.minutesUntilSunset)
+  if (maxMin <= 0) return null
+
+  for (let m = 15; m < maxMin; m += 15) {
+    const future = new Date(date.getTime() + m * 60_000)
+    if (!spotInSun(spot, buildings, getSunInfo(spot, future))) {
+      return m
+    }
+  }
+
+  return maxMin
 }

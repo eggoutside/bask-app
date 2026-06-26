@@ -1,6 +1,6 @@
 import type { Building, LatLng, RawSpot, SpotCategory, SunInfo } from '../types'
 import { haversineM } from './geo'
-import { spotInSun } from './shade'
+import { spotInSun, minutesRemainingInSun } from './shade'
 import { sunIntensity } from './sun'
 
 const RELAX_WEIGHTS: Record<SpotCategory, number> = {
@@ -71,7 +71,7 @@ export function rankSpots(
       relaxScore: relax,
       totalScore,
       inSun,
-      sunUntilMinutes: inSun ? Math.round(sun.minutesUntilSunset) : null,
+      sunUntilMinutes: inSun ? minutesRemainingInSun(spot, buildings) : null,
     }
   })
 

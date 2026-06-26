@@ -48,3 +48,17 @@ export function frameMapOnSpots(
 
   map.setView([location.lat, location.lng], 17, { animate: false })
 }
+
+export function frameMapOnRoute(
+  map: L.Map,
+  origin: LatLng,
+  destination: LatLng,
+  routePoints: LatLng[],
+): void {
+  const bounds = L.latLngBounds([
+    [origin.lat, origin.lng],
+    [destination.lat, destination.lng],
+    ...routePoints.map((p) => [p.lat, p.lng] as [number, number]),
+  ])
+  map.fitBounds(bounds, { padding: [48, 48], animate: false })
+}

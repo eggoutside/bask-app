@@ -47,7 +47,7 @@ export function LocationPrompt({
   const busy = loading || searching
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
+    <div className="flex flex-col items-center px-2 py-8 text-center md:py-10">
       <div className="max-w-md w-full">
         <SunIcon size={72} className="mx-auto text-bask-apricot" />
         <h2 className="mt-4 font-display text-2xl font-bold text-bask-earth md:text-3xl">
@@ -77,7 +77,7 @@ export function LocationPrompt({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="search a neighborhood or city"
+            placeholder="neighborhood, city, or place"
             disabled={busy}
             className="min-w-0 flex-1 rounded-xl border border-bask-blush bg-transparent px-4 py-3 text-sm text-bask-earth placeholder:text-bask-muted/70 focus:border-bask-apricot focus:outline-none disabled:opacity-60"
           />
@@ -100,7 +100,12 @@ export function LocationPrompt({
                   disabled={busy}
                   className="w-full rounded-xl border border-bask-earth/10 bg-transparent px-4 py-3 text-left text-sm text-bask-earth transition hover:border-bask-peach disabled:opacity-60"
                 >
-                  {place.name}
+                  <span className="block">{place.name}</span>
+                  {place.detail && (
+                    <span className="mt-0.5 block text-xs text-bask-muted">
+                      {place.detail}
+                    </span>
+                  )}
                 </button>
               </li>
             ))}
