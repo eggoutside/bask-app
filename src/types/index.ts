@@ -55,3 +55,20 @@ export interface BaskData {
   spots: SunnySpot[]
   sun: SunInfo
 }
+
+export interface RouteDestination {
+  lat: number
+  lng: number
+  name: string
+}
+
+export interface SunnyRoute {
+  origin: RouteDestination
+  destination: RouteDestination
+  points: LatLng[]
+  segments: { points: LatLng[]; inSun: boolean }[]
+  distanceM: number
+  durationMin: number
+  sunnyPercent: number
+  sunnyDistanceM: number
+}

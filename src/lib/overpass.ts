@@ -1,4 +1,5 @@
 import type { Building, NeighborhoodData, RawSpot, SpotCategory } from '../types'
+import { fetchWithTimeout } from './fetch'
 import { buildingFromFootprint } from './shade'
 import { lowercaseText } from './text'
 
@@ -165,6 +166,67 @@ out body geom;
 `.trim()
 }
 
+function buildBuildingsBBoxQuery(
+  south: number,
+  west: number,
+  north: number,
+  east: number,
+): string {
+  return `
+[out:json][timeout:25];
+way["building"](${south},${west},${north},${east});
+out body geom;
+`.trim()
+}
+
+async function requestBuildings(query: string): Promise<Building[]> {
+  let lastError = 'overpass api error'
+
+  for (const endpoint of ENDPOINTS) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (attempt > 0) await sleep(1500 * attempt)
+
+      const res = await fetchWithTimeout(
+        endpoint,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: `data=${encodeURIComponent(query)}`,
+        },
+        30_000,
+      )
+
+      if (res.status === 429 || res.status === 503) {
+        lastError =
+          'openstreetmap is busy (too many requests). wait a minute and try again.'
+        continue
+      }
+
+      if (!res.ok) {
+        lastError = `overpass api error (${res.status})`
+        break
+      }
+
+      const data = (await res.json()) as OverpassResponse
+      return data.elements
+        .map(elementToBuilding)
+        .filter((b): b is Building => b !== null)
+    }
+  }
+
+  throw new Error(lastError)
+}
+
+export async function fetchBuildingsInBbox(
+  south: number,
+  west: number,
+  north: number,
+  east: number,
+): Promise<Building[]> {
+  const query = buildBuildingsBBoxQuery(south, west, north, east)
+  return requestBuildings(query)
+}
+
 async function requestOverpass(query: string): Promise<NeighborhoodData> {
   let lastError = 'overpass api error'
 
@@ -172,11 +234,15 @@ async function requestOverpass(query: string): Promise<NeighborhoodData> {
     for (let attempt = 0; attempt < 2; attempt++) {
       if (attempt > 0) await sleep(1500 * attempt)
 
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: `data=${encodeURIComponent(query)}`,
-      })
+      const res = await fetchWithTimeout(
+        endpoint,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: `data=${encodeURIComponent(query)}`,
+        },
+        30_000,
+      )
 
       if (res.status === 429 || res.status === 503) {
         lastError =

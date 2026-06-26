@@ -8,6 +8,9 @@ interface SpotListProps {
   spots: SunnySpot[]
   selectedId: string | null
   onSelect: (spot: SunnySpot | null) => void
+  onFindRoute: (spot: SunnySpot) => void
+  routeLoading: boolean
+  sunIsUp: boolean
 }
 
 function listSpots(spots: SunnySpot[], selectedId: string | null) {
@@ -20,7 +23,14 @@ function listSpots(spots: SunnySpot[], selectedId: string | null) {
   return [selected, ...ranked.filter((item) => item.spot.id !== selectedId)]
 }
 
-export function SpotList({ spots, selectedId, onSelect }: SpotListProps) {
+export function SpotList({
+  spots,
+  selectedId,
+  onSelect,
+  onFindRoute,
+  routeLoading,
+  sunIsUp,
+}: SpotListProps) {
   if (spots.length === 0) {
     return (
       <div className="rounded-2xl border border-bask-earth/10 bg-transparent p-6 text-center">
@@ -39,51 +49,111 @@ export function SpotList({ spots, selectedId, onSelect }: SpotListProps) {
         const selected = spot.id === selectedId
         return (
           <li key={spot.id}>
-            <button
-              type="button"
-              onClick={() => onSelect(selected ? null : spot)}
-              className={`w-full rounded-2xl border p-4 text-left transition ${
-                selected
-                  ? 'border-bask-apricot bg-transparent ring-2 ring-bask-peach/40'
-                  : 'border-bask-earth/10 bg-transparent hover:border-bask-peach/60'
-              }`}
-            >
-              <div className="flex items-start gap-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-bask-blush/60 bg-transparent text-sm font-bold text-bask-apricot">
-                  {rank}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <CategoryIcon
-                      category={spot.category}
-                      size={16}
-                      className="shrink-0 text-bask-earth"
-                    />
-                    <h3 className="truncate font-semibold text-bask-earth">
-                      {spot.name}
-                    </h3>
+            {selected ? (
+              <div className="rounded-2xl border border-bask-apricot bg-transparent ring-2 ring-bask-peach/40">
+                <button
+                  type="button"
+                  onClick={() => onSelect(null)}
+                  className="w-full p-4 text-left transition"
+                >
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-bask-blush/60 bg-transparent text-sm font-bold text-bask-apricot">
+                      {rank}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <CategoryIcon
+                          category={spot.category}
+                          size={16}
+                          className="shrink-0 text-bask-earth"
+                        />
+                        <h3 className="truncate font-semibold text-bask-earth">
+                          {spot.name}
+                        </h3>
+                      </div>
+                      <p className="mt-0.5 text-xs text-bask-muted">
+                        {categoryLabel(spot.category)} ·{' '}
+                        {formatDistance(spot.distanceM)} away
+                      </p>
+                      {spot.sunUntilMinutes != null && (
+                        <p className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-bask-apricot">
+                          <SunIcon size={12} />
+                          in sun for {formatDuration(spot.sunUntilMinutes)} more
+                        </p>
+                      )}
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <span className="text-lg font-bold text-bask-apricot">
+                        {spot.totalScore}
+                      </span>
+                      <span className="block text-[10px] text-bask-muted">
+                        score
+                      </span>
+                    </div>
                   </div>
-                  <p className="mt-0.5 text-xs text-bask-muted">
-                    {categoryLabel(spot.category)} ·{' '}
-                    {formatDistance(spot.distanceM)} away
-                  </p>
-                  {spot.sunUntilMinutes != null && (
-                    <p className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-bask-apricot">
-                      <SunIcon size={12} />
-                      in sun for {formatDuration(spot.sunUntilMinutes)} more
+                </button>
+                <div className="px-4 pb-4">
+                  {sunIsUp ? (
+                    <button
+                      type="button"
+                      onClick={() => onFindRoute(spot)}
+                      disabled={routeLoading}
+                      className="w-full rounded-xl border border-bask-blush bg-transparent px-4 py-3 text-sm font-semibold text-bask-earth transition hover:border-bask-apricot disabled:opacity-60"
+                    >
+                      {routeLoading
+                        ? 'finding the sunniest path...'
+                        : 'find the sunniest route'}
+                    </button>
+                  ) : (
+                    <p className="text-sm text-bask-muted">
+                      the sun&apos;s down — routes aren&apos;t available right now.
                     </p>
                   )}
                 </div>
-                <div className="shrink-0 text-right">
-                  <span className="text-lg font-bold text-bask-apricot">
-                    {spot.totalScore}
-                  </span>
-                  <span className="block text-[10px] text-bask-muted">
-                    score
-                  </span>
-                </div>
               </div>
-            </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onSelect(spot)}
+                className="w-full rounded-2xl border border-bask-earth/10 bg-transparent p-4 text-left transition hover:border-bask-peach/60"
+              >
+                <div className="flex items-start gap-3">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-bask-blush/60 bg-transparent text-sm font-bold text-bask-apricot">
+                    {rank}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <CategoryIcon
+                        category={spot.category}
+                        size={16}
+                        className="shrink-0 text-bask-earth"
+                      />
+                      <h3 className="truncate font-semibold text-bask-earth">
+                        {spot.name}
+                      </h3>
+                    </div>
+                    <p className="mt-0.5 text-xs text-bask-muted">
+                      {categoryLabel(spot.category)} ·{' '}
+                      {formatDistance(spot.distanceM)} away
+                    </p>
+                    {spot.sunUntilMinutes != null && (
+                      <p className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-bask-apricot">
+                        <SunIcon size={12} />
+                        in sun for {formatDuration(spot.sunUntilMinutes)} more
+                      </p>
+                    )}
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <span className="text-lg font-bold text-bask-apricot">
+                      {spot.totalScore}
+                    </span>
+                    <span className="block text-[10px] text-bask-muted">
+                      score
+                    </span>
+                  </div>
+                </div>
+              </button>
+            )}
           </li>
         )
       })}

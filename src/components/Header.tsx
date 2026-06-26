@@ -7,16 +7,20 @@ interface HeaderProps {
   sun: SunInfo | null
   onRefresh: () => void
   onResetLocation: () => void
+  onFindSunniestRoute?: () => void
   loading: boolean
   showRefresh?: boolean
+  showRouteButton?: boolean
 }
 
 export function Header({
   sun,
   onRefresh,
   onResetLocation,
+  onFindSunniestRoute,
   loading,
   showRefresh = false,
+  showRouteButton = false,
 }: HeaderProps) {
   return (
     <header className="flex items-start justify-between gap-4 px-5 py-4 md:px-8 md:py-5">
@@ -25,8 +29,17 @@ export function Header({
           bask
         </h1>
         <p className="mt-0.5 text-sm text-bask-muted md:text-base">
-          sunny spots near you
+          sunny spots and walks near you
         </p>
+        {showRouteButton && onFindSunniestRoute && (
+          <button
+            type="button"
+            onClick={onFindSunniestRoute}
+            className="mt-3 rounded-xl border border-bask-earth/20 bg-transparent px-4 py-2.5 text-sm font-semibold text-bask-earth transition hover:border-bask-earth/40"
+          >
+            plan a sunny walk
+          </button>
+        )}
       </div>
 
       <div className="flex items-start gap-4">
@@ -39,7 +52,7 @@ export function Header({
                 <>
                   <span className="inline-flex items-center gap-1.5 font-medium text-bask-apricot">
                     <SunIcon size={16} />
-                    sun {Math.round(sun.altitude)}° high
+                    sun {Math.round(Math.min(90, Math.max(0, sun.altitude)))}° high
                   </span>
                   <span className="block text-xs text-bask-muted">
                     {compassDirection(sun.bearingFromNorth)} · sets{' '}

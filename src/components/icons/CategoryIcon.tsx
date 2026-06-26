@@ -213,3 +213,29 @@ export function mapSpotIconMarkup(
     <svg x="${iconX}" y="${iconY}" width="${iconSize}" height="${iconSize}" viewBox="0 0 24 24" fill="none" style="color:${iconColor}">${MAP_SVG_PATHS[category]}</svg>
   </svg>`
 }
+
+export function routeEndpointPinSize() {
+  return { width: 46, height: 52 }
+}
+
+function routeEndpointPinMarkup(label: 'start' | 'end'): string {
+  const { width, height } = routeEndpointPinSize()
+  const isStart = label === 'start'
+  const fill = isStart ? '#5a9a68' : '#c47262'
+  const cx = width / 2
+  const headRadius = 15
+  const headCenterY = 17
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" style="display:block;filter:drop-shadow(0 2px 4px rgba(107,83,72,0.35))">
+    <path d="M${cx} ${height - 1} C${cx} ${height - 1} ${cx - headRadius} 30 ${cx - headRadius} ${headCenterY} A${headRadius} ${headRadius} 0 1 1 ${cx + headRadius} ${headCenterY} C${cx + headRadius} 30 ${cx} ${height - 1} ${cx} ${height - 1}Z" fill="${fill}"/>
+    <text x="${cx}" y="22" text-anchor="middle" fill="#fff6f1" font-family="system-ui,sans-serif" font-size="9.5" font-weight="700" letter-spacing="0.02em">${label}</text>
+  </svg>`
+}
+
+export function routeStartPinMarkup(): string {
+  return routeEndpointPinMarkup('start')
+}
+
+export function routeDestinationPinMarkup(): string {
+  return routeEndpointPinMarkup('end')
+}
