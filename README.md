@@ -2,6 +2,8 @@
 
 find sunny spots near you.
 
+this project is sponsored by cursor. watch it come together [here](https://www.tiktok.com/@eggintech/video/7658018202269568287).
+
 ## how it works
 
 1. gets your location and calculates where the sun is
