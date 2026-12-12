@@ -1,35 +1,23 @@
 # bask
 
-find parks, benches, and patios in the sun near you.
+find sunny spots near you.
 
 ## how it works
 
 1. gets your location and calculates where the sun is
 2. pulls parks, grass, benches, and outdoor seating from openstreetmap (about 1.2 km out)
-3. ranks spots by sun, distance, and how good they are to sit in
+3. works out which spots are shaded by comparing the sun's direction and angle with the height and position of nearby buildings
+4. ranks spots by sun, distance, and how good they are to sit in, and estimates how long each one stays sunny
+
+bonus: plans walking routes between any two places, picking the one that keeps you in the sun the most
 
 ## run locally
 
 ```bash
+git clone https://github.com/eggoutside/bask-app.git
+cd bask-app
 npm install
 npm run dev
 ```
 
 open http://localhost:5173 and allow location access.
-
-## stack
-
-- react, typescript, vite
-- [suncalc](https://github.com/mourner/suncalc)
-- [openstreetmap overpass api](https://wiki.openstreetmap.org/wiki/Overpass_API)
-- [leaflet](https://leafletjs.com/)
-- [turf.js](https://turfjs.org/)
-
-## notes
-
-- no backend. location only goes to map tiles and overpass.
-- works best where openstreetmap has good coverage.
-
-## license
-
-mit
